@@ -4,6 +4,7 @@ This repository maintains prebuilt AUR packages for the Linux releases of Storyt
 
 | App | AUR package | Upstream |
 | --- | --- | --- |
+| ArtCraft Studio | [artcraft-bin](https://aur.archlinux.org/packages/artcraft-bin) | [storytold/artcraft](https://github.com/storytold/artcraft) |
 | PDFCraft | [pdfcraft-bin](https://aur.archlinux.org/packages/pdfcraft-bin) | [storytold/pdfcraft](https://github.com/storytold/pdfcraft) |
 | DeckCraft | [deckcraft-bin](https://aur.archlinux.org/packages/deckcraft-bin) | [storytold/deckcraft](https://github.com/storytold/deckcraft) |
 | GridCraft | [gridcraft-bin](https://aur.archlinux.org/packages/gridcraft-bin) | [storytold/gridcraft](https://github.com/storytold/gridcraft) |
@@ -54,6 +55,7 @@ craft-anything-bin/
 texturecraft-bin/
 materialcraft-bin/
 misterdownloadmanager-bin/
+artcraft-bin/
 ```
 
 The package definitions track fixed upstream release versions, as required for reliable AUR updates; they do not resolve a floating `latest` version during package installation.

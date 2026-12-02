@@ -22,6 +22,10 @@ for dir in *-bin; do
 	# to override; it defaults to the repo name.
 	_distname=$(grep -E '^_distname=' "$pkgfile" | cut -d= -f2- | tr -d "'\"" || true)
 	_distname="${_distname:-$_pkgname}"
+	# Release tags normally start with v. Packages can override the prefix
+	# (e.g. ArtCraft tags artcraft-v0.41.1).
+	_tag_prefix=$(grep -E '^_tag_prefix=' "$pkgfile" | cut -d= -f2- | tr -d "'\"" || true)
+	_tag_prefix="${_tag_prefix:-v}"
 	# Allow non-storytold upstreams via _upstream_url in PKGBUILD.
 	_upstream_url=$(grep -E '^_upstream_url=' "$pkgfile" | cut -d= -f2- | tr -d "'\"") || true
 	url="${_upstream_url:-https://github.com/storytold/$_pkgname}"
@@ -41,7 +45,7 @@ for dir in *-bin; do
 		|| { echo "$dir: GitHub API request failed (rate limited? set GITHUB_TOKEN)" >&2; failed+=("$dir"); continue; }
 	tag=$(python3 -c 'import sys,json; print(json.load(sys.stdin)["tag_name"])' <<<"$release_json") \
 		|| { echo "$dir: could not parse latest release tag" >&2; failed+=("$dir"); continue; }
-	latest="${tag#v}"
+	latest="${tag#"$_tag_prefix"}"
 	current=$(grep -E '^pkgver=' "$pkgfile" | cut -d= -f2)
 	pkgrel=$(grep -E '^pkgrel=' "$pkgfile" | cut -d= -f2)
 
@@ -97,10 +101,18 @@ for dir in *-bin; do
 			[[ $attempt -lt 3 ]] && sleep $((attempt * 5))
 		done
 		if (( ! clone_ok )); then
-			echo "$dir: AUR clone failed: $(cat /tmp/clone-err)" >&2
-			rm -rf "$work"
-			failed+=("$dir")
-			continue
+			# A new package base has no AUR repo to clone. AUR creates it on
+			# first push, so initialize a local repo instead of failing.
+			if grep -qi 'not found' /tmp/clone-err; then
+				printf '%s: new AUR package base; initializing locally\n' "$dir"
+				git init -q "$work/$dir"
+				git -C "$work/$dir" remote add origin "ssh://aur@aur.archlinux.org/$dir.git"
+			else
+				echo "$dir: AUR clone failed: $(cat /tmp/clone-err)" >&2
+				rm -rf "$work"
+				failed+=("$dir")
+				continue
+			fi
 		fi
 		# Copy PKGBUILD, .SRCINFO and any extra source files (icons, patches, ...)
 		# so the AUR hook finds every file referenced by source=/source_<arch>=.
