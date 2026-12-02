@@ -58,12 +58,6 @@ misterdownloadmanager-bin/
 artcraft-bin/
 ```
 
-Source packages (for programs with no upstream prebuilt release):
-
-```text
-artcraft-native/
-```
-
 The package definitions track fixed upstream release versions, as required for reliable AUR updates; they do not resolve a floating `latest` version during package installation.
 
 ## Not covered here
