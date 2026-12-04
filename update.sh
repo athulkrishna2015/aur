@@ -29,6 +29,9 @@ for dir in *-bin; do
 	# Allow non-storytold upstreams via _upstream_url in PKGBUILD.
 	_upstream_url=$(grep -E '^_upstream_url=' "$pkgfile" | cut -d= -f2- | tr -d "'\"") || true
 	url="${_upstream_url:-https://github.com/storytold/$_pkgname}"
+	# Most releases publish SHA256SUMS.txt; a few publish SHA256SUMS instead.
+	_sums_file=$(grep -E '^_sums_file=' "$pkgfile" | cut -d= -f2- | tr -d "'\"") || true
+	_sums_file="${_sums_file:-SHA256SUMS.txt}"
 	# Extract owner/repo for the GitHub API from the URL.
 	_api_path="${url#https://github.com/}"
 
@@ -54,7 +57,7 @@ for dir in *-bin; do
 	else
 		printf '%s: %s -> %s\n' "$dir" "$current" "$latest"
 		sums=$(curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
-			"$url/releases/download/$tag/SHA256SUMS.txt")
+			"$url/releases/download/$tag/$_sums_file")
 		getsum() { grep -E "  $_distname-$latest-linux-$1\.tar\.gz$" <<<"$sums" | cut -d' ' -f1; }
 		sha_x86=$(getsum x86_64)
 		if [[ -z "$sha_x86" ]]; then

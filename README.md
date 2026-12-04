@@ -1,6 +1,6 @@
 # AUR binary packages for Craft apps and friends
 
-This repository maintains prebuilt AUR packages for the Linux releases of Storytold apps:
+This repository maintains prebuilt AUR packages for the Linux releases of Storytold apps and a few selected third-party projects:
 
 | App | AUR package | Upstream |
 | --- | --- | --- |
@@ -17,12 +17,13 @@ This repository maintains prebuilt AUR packages for the Linux releases of Storyt
 | TextureCraft | [texturecraft-bin](https://aur.archlinux.org/packages/texturecraft-bin) | [storytold/texturecraft](https://github.com/storytold/texturecraft) |
 | MaterialCraft | [materialcraft-bin](https://aur.archlinux.org/packages/materialcraft-bin) | [storytold/materialcraft](https://github.com/storytold/materialcraft) |
 | MisterDownloadManager | [misterdownloadmanager-bin](https://aur.archlinux.org/packages/misterdownloadmanager-bin) | [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) |
+| UScreen | [uscreen-bin](https://aur.archlinux.org/packages/uscreen-bin) | [majmichu1/UScreen](https://github.com/majmichu1/UScreen) |
 
-The packages install upstream prebuilt Linux release tarballs; they do not compile the applications. Most `PKGBUILD`s support both `x86_64` and `aarch64`; `misterdownloadmanager-bin` is `x86_64`-only because upstream does not ship an `aarch64` tarball. `makepkg` selects the matching artifact for the build architecture.
+The packages install upstream prebuilt Linux release tarballs; they do not compile the applications. Most `PKGBUILD`s support both `x86_64` and `aarch64`; `misterdownloadmanager-bin` and `uscreen-bin` are `x86_64`-only because upstream does not ship an `aarch64` tarball. `makepkg` selects the matching artifact for the build architecture.
 
 ## Automatic updates
 
-The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's `SHA256SUMS.txt`, regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. The workflow can also be run manually from the repository's **Actions** tab.
+The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's checksums file (`SHA256SUMS.txt`, or `SHA256SUMS` when the `PKGBUILD` sets `_sums_file`), regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. The workflow can also be run manually from the repository's **Actions** tab.
 
 The workflow requires the repository secret `AUR_SSH_PRIVATE_KEY`, whose public key must be registered with the AUR account that maintains these packages. Never commit the private key to this repository.
 
@@ -56,6 +57,7 @@ texturecraft-bin/
 materialcraft-bin/
 misterdownloadmanager-bin/
 artcraft-bin/
+uscreen-bin/
 ```
 
 The package definitions track fixed upstream release versions, as required for reliable AUR updates; they do not resolve a floating `latest` version during package installation.
