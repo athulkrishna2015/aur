@@ -18,12 +18,13 @@ This repository maintains prebuilt AUR packages for the Linux releases of Storyt
 | MaterialCraft | [materialcraft-bin](https://aur.archlinux.org/packages/materialcraft-bin) | [storytold/materialcraft](https://github.com/storytold/materialcraft) |
 | MisterDownloadManager | [misterdownloadmanager-bin](https://aur.archlinux.org/packages/misterdownloadmanager-bin) | [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) |
 | UScreen | [uscreen-bin](https://aur.archlinux.org/packages/uscreen-bin) | [majmichu1/UScreen](https://github.com/majmichu1/UScreen) |
+| Ardia | [ardia-bin](https://aur.archlinux.org/packages/ardia-bin) | [ardia-browser/ardia](https://github.com/ardia-browser/ardia) |
 
-The packages install upstream prebuilt Linux release tarballs; they do not compile the applications. Most `PKGBUILD`s support both `x86_64` and `aarch64`; `misterdownloadmanager-bin` and `uscreen-bin` are `x86_64`-only because upstream does not ship an `aarch64` tarball. `makepkg` selects the matching artifact for the build architecture.
+The packages install upstream prebuilt Linux release tarballs; they do not compile the applications. Most `PKGBUILD`s support both `x86_64` and `aarch64`; `misterdownloadmanager-bin`, `uscreen-bin`, and `ardia-bin` are `x86_64`-only because upstream does not ship an `aarch64` Linux tarball (Ardia's manual builds document a separate ARM64 `src.tar.gz` source tarball, not a prebuilt `linux-arm64` tarball in the same pattern). `makepkg` selects the matching artifact for the build architecture.
 
 ## Automatic updates
 
-The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's checksums file (`SHA256SUMS.txt`, or `SHA256SUMS` when the `PKGBUILD` sets `_sums_file`), regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. The workflow can also be run manually from the repository's **Actions** tab.
+The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's checksums file (`SHA256SUMS.txt`, or `SHA256SUMS` when the `PKGBUILD` sets `_sums_file`), regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. Packages with a `.no-autoupdate` file (for example `ardia-bin`, which publishes per-file `.sha256` instead of a combined checksums file) are skipped and must be bumped manually. The workflow can also be run manually from the repository's **Actions** tab.
 
 The workflow requires the repository secret `AUR_SSH_PRIVATE_KEY`, whose public key must be registered with the AUR account that maintains these packages. Never commit the private key to this repository.
 
@@ -58,6 +59,7 @@ materialcraft-bin/
 misterdownloadmanager-bin/
 artcraft-bin/
 uscreen-bin/
+ardia-bin/
 ```
 
 The package definitions track fixed upstream release versions, as required for reliable AUR updates; they do not resolve a floating `latest` version during package installation.
