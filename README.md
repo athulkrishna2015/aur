@@ -24,7 +24,7 @@ The packages install upstream prebuilt Linux release tarballs; they do not compi
 
 ## Automatic updates
 
-The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's checksums file (`SHA256SUMS.txt`, or `SHA256SUMS` when the `PKGBUILD` sets `_sums_file`), regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. Packages with a `.no-autoupdate` file (for example `ardia-bin`, which publishes per-file `.sha256` instead of a combined checksums file) are skipped and must be bumped manually. The workflow can also be run manually from the repository's **Actions** tab.
+The GitHub Actions workflow in `.github/workflows/update-aur.yml` checks upstream GitHub releases hourly at :17 UTC. When a new release is available, `update.sh` updates `pkgver`, refreshes architecture-specific SHA-256 sums from the release's checksums file (`SHA256SUMS.txt`, or `SHA256SUMS` when the `PKGBUILD` sets `_sums_file`), regenerates `.SRCINFO`, and pushes the changes to the corresponding AUR package repository. If a combined checksums file is missing, it falls back to per-asset `*.sha256` files (packages can also set `_linux_arch_x86_64` / `_linux_arch_aarch64` / `_asset_ext` for non-default asset names). Packages with a `.no-autoupdate` file are skipped and must be bumped manually. The workflow can also be run manually from the repository's **Actions** tab.
 
 The workflow requires the repository secret `AUR_SSH_PRIVATE_KEY`, whose public key must be registered with the AUR account that maintains these packages. Never commit the private key to this repository.
 

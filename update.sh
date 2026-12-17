@@ -32,6 +32,13 @@ for dir in *-bin; do
 	# Most releases publish SHA256SUMS.txt; a few publish SHA256SUMS instead.
 	_sums_file=$(grep -E '^_sums_file=' "$pkgfile" | cut -d= -f2- | tr -d "'\"") || true
 	_sums_file="${_sums_file:-SHA256SUMS.txt}"
+	# Some releases use non-default arch labels/extensions (e.g. Ardia: x64 + .tar.xz).
+	_linux_arch_x86_64=$(grep -E '^_linux_arch_x86_64=' "$pkgfile" | cut -d= -f2- | tr -d "'\"" || true)
+	_linux_arch_x86_64="${_linux_arch_x86_64:-x86_64}"
+	_linux_arch_aarch64=$(grep -E '^_linux_arch_aarch64=' "$pkgfile" | cut -d= -f2- | tr -d "'\"" || true)
+	_linux_arch_aarch64="${_linux_arch_aarch64:-aarch64}"
+	_asset_ext=$(grep -E '^_asset_ext=' "$pkgfile" | cut -d= -f2- | tr -d "'\"" || true)
+	_asset_ext="${_asset_ext:-tar.gz}"
 	# Extract owner/repo for the GitHub API from the URL.
 	_api_path="${url#https://github.com/}"
 
@@ -57,11 +64,24 @@ for dir in *-bin; do
 	else
 		printf '%s: %s -> %s\n' "$dir" "$current" "$latest"
 		sums=$(curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
-			"$url/releases/download/$tag/$_sums_file")
-		getsum() { grep -E "  $_distname-$latest-linux-$1\.tar\.gz$" <<<"$sums" | cut -d' ' -f1; }
+			"$url/releases/download/$tag/$_sums_file" 2>/dev/null || true)
+		asset_name() {
+			local a="$_linux_arch_x86_64"
+			[[ "$1" == "aarch64" ]] && a="$_linux_arch_aarch64"
+			printf '%s-%s-linux-%s.%s' "$_distname" "$latest" "$a" "$_asset_ext"
+		}
+		getsum() {
+			local name s
+			name=$(asset_name "$1")
+			s=$(grep -E "  ${name}$" <<<"$sums" | awk '{print $1}' || true)
+			if [[ -n "$s" ]]; then printf '%s' "$s"; return; fi
+			# Fallback: per-asset .sha256 file (e.g. Ardia publishes Ardia-<ver>-linux-x64.tar.xz.sha256)
+			curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+				"$url/releases/download/$tag/${name}.sha256" 2>/dev/null | awk '{print $1}' || true
+		}
 		sha_x86=$(getsum x86_64)
 		if [[ -z "$sha_x86" ]]; then
-			echo "$dir: x86_64 hash missing in SHA256SUMS.txt" >&2
+			echo "$dir: x86_64 hash missing (checked $_sums_file and per-file .sha256)" >&2
 			failed+=("$dir")
 			continue
 		fi
@@ -77,7 +97,7 @@ for dir in *-bin; do
 		if grep -qE '^source_aarch64=' "$pkgfile"; then
 			sha_arm=$(getsum aarch64)
 			if [[ -z "$sha_arm" ]]; then
-				echo "$dir: aarch64 hash missing in SHA256SUMS.txt" >&2; failed+=("$dir"); continue
+				echo "$dir: aarch64 hash missing (checked $_sums_file and per-file .sha256)" >&2; failed+=("$dir"); continue
 			fi
 			if ! sed -i -e "s/^sha256sums_aarch64=.*/sha256sums_aarch64=('$sha_arm')/" "$pkgfile"; then
 				echo "$dir: failed to rewrite sha256sums_aarch64" >&2; failed+=("$dir"); continue
