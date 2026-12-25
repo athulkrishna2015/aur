@@ -79,47 +79,40 @@ for dir in *-bin; do
 			curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
 				"$url/releases/download/$tag/${name}.sha256" 2>/dev/null | awk '{print $1}' || true
 		}
-		sha_x86=$(getsum x86_64)
-		if [[ -z "$sha_x86" ]]; then
-			echo "$dir: x86_64 hash missing (checked $_sums_file and per-file .sha256)" >&2
+		# Stage the edit on a copy and verify every architecture's digest
+		# rewrote before replacing the recipe, so a missing sha256sums
+		# variable can never leave pkgver bumped with a stale hash (the
+		# ardia-bin 0.2.52 failure). Common (arch-independent) sources and
+		# their sha256sums are left untouched.
+		update_package() (
+			cd "$dir" || return 1
+			local recipe arch sha
+			recipe=$(mktemp .update.XXXXXXXX) || return 1
+			trap 'rm -f "$recipe" "$recipe.SRCINFO"' EXIT
+			sed -e "s/^pkgver=.*/pkgver=$latest/" -e 's/^pkgrel=.*/pkgrel=1/' PKGBUILD > "$recipe" || return 1
+			for arch in x86_64 aarch64; do
+				if ! grep -q "^source_$arch=" "$recipe"; then
+					[[ $arch == aarch64 ]] && continue
+					echo "$dir: missing source_$arch" >&2
+					return 1
+				fi
+				sha=$(getsum "$arch") || return 1
+				if ! [[ $sha =~ ^[0-9a-fA-F]{64}$ ]]; then
+					echo "$dir: missing or invalid $arch checksum" >&2
+					return 1
+				fi
+				sed -i "s/^sha256sums_$arch=.*/sha256sums_$arch=('$sha')/" "$recipe" || return 1
+				if ! grep -Fxq "sha256sums_$arch=('$sha')" "$recipe"; then
+					echo "$dir: failed to rewrite sha256sums_$arch" >&2
+					return 1
+				fi
+			done
+			makepkg -p "$recipe" --printsrcinfo > "$recipe.SRCINFO" || return 1
+			chmod 644 "$recipe" && mv "$recipe" PKGBUILD && mv "$recipe.SRCINFO" .SRCINFO
+		)
+		if ! update_package; then
 			failed+=("$dir")
 			continue
-		fi
-
-		if ! sed -i -e "s/^pkgver=.*/pkgver=$latest/" -e 's/^pkgrel=.*/pkgrel=1/' "$pkgfile"; then
-			echo "$dir: failed to rewrite pkgver" >&2; failed+=("$dir"); continue
-		fi
-		# Pick the right sha256sums variable: arch-specific tarballs use
-		# sha256sums_<arch>; single-arch PKGBUILDs use plain sha256sums.
-		# Ardia, for example, ships plain sha256sums (no _x86_64 suffix), so
-		# rewriting only sha256sums_x86_64 would leave the stale hash and break
-		# the install on update.
-		if grep -qE '^sha256sums_x86_64=' "$pkgfile"; then
-			_sums_var=sha256sums_x86_64
-		elif grep -qE '^sha256sums=' "$pkgfile"; then
-			_sums_var=sha256sums
-		else
-			echo "$dir: no sha256sums variable to update" >&2; failed+=("$dir"); continue
-		fi
-		if ! sed -i -e "s/^${_sums_var}=.*/${_sums_var}=('$sha_x86')/" "$pkgfile"; then
-			echo "$dir: failed to rewrite ${_sums_var}" >&2; failed+=("$dir"); continue
-		fi
-
-		# aarch64 is optional: only update if the PKGBUILD ships it.
-		if grep -qE '^source_aarch64=' "$pkgfile"; then
-			sha_arm=$(getsum aarch64)
-			if [[ -z "$sha_arm" ]]; then
-				echo "$dir: aarch64 hash missing (checked $_sums_file and per-file .sha256)" >&2; failed+=("$dir"); continue
-			fi
-			if ! sed -i -e "s/^sha256sums_aarch64=.*/sha256sums_aarch64=('$sha_arm')/" "$pkgfile"; then
-				echo "$dir: failed to rewrite sha256sums_aarch64" >&2; failed+=("$dir"); continue
-			fi
-		fi
-		if ! (cd "$dir" && makepkg --printsrcinfo > .SRCINFO); then
-			echo "$dir: makepkg failed" >&2; failed+=("$dir"); continue
-		fi
-		if ! (cd "$dir" && makepkg --printsrcinfo > .SRCINFO); then
-			echo "$dir: makepkg failed" >&2; failed+=("$dir"); continue
 		fi
 	fi
 
