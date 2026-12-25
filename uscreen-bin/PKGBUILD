@@ -5,12 +5,12 @@ _upstream_url=https://github.com/majmichu1/UScreen
 _distname=uscreen
 _sums_file=SHA256SUMS
 pkgver=1.2.17
-pkgrel=1
+pkgrel=2
 pkgdesc="Use an Android tablet as a USB second display and graphics tablet (prebuilt binary)"
 arch=('x86_64')
 url="https://github.com/majmichu1/UScreen"
 license=('MIT' 'LGPL-2.1-or-later')
-depends=('android-tools' 'evdi-dkms' 'ffmpeg' 'gcc-libs' 'glibc' 'hicolor-icon-theme')
+depends=('android-tools' 'evdi-dkms' 'ffmpeg' 'libgcc' 'glibc' 'hicolor-icon-theme')
 optdepends=('libkscreen: automatic display placement on KDE Plasma'
             'hyprland: automatic display placement on Hyprland'
             'xorg-xrandr: display placement on X11')

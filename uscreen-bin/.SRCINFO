@@ -1,7 +1,7 @@
 pkgbase = uscreen-bin
 	pkgdesc = Use an Android tablet as a USB second display and graphics tablet (prebuilt binary)
 	pkgver = 1.2.17
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/majmichu1/UScreen
 	install = uscreen.install
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = uscreen-bin
 	depends = android-tools
 	depends = evdi-dkms
 	depends = ffmpeg
-	depends = gcc-libs
+	depends = libgcc
 	depends = glibc
 	depends = hicolor-icon-theme
 	optdepends = libkscreen: automatic display placement on KDE Plasma
